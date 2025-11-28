@@ -1,43 +1,79 @@
-create table Endereco(
-  id_e int auto_increment primary key,
-  logradouro VARCHAR(200) NOT NULL,
-  complemento VARCHAR(200),
-  numero VARCHAR(5) NOT NULL,
-  estado ENUM('AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MS', 'MT', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO') NOT NULL,
-  cidade VARCHAR(200) NOT NULL,
-  cep CHAR(8) NOT NULL,
-  bairro VARCHAR(200) NOT NULL
-);
-create table Telefone(
-  id_tel int auto_increment primary key,
-  tipo ENUM('Fixo', 'Móvel', 'VoIP') NOT NULL,
-  num varchar(20) NOT NULL
-);
-create table Cidadao(
-  id_c int auto_increment primary key,
-  nome varchar(100) not null,
-  cpf char(11) not null,
-  email varchar(50),
-  c_tel int,
-  foreign key (c_tel) references Telefone(id_tel),
-  c_e int,
-  foreign key (c_e) references Endereco(id_e),
-  tipo ENUM('Cliente', 'Profissional') NOT NULL
+drop table Labor;
+drop table Cidadao;
+drop table Endereco;
+drop table Telefone;
+drop table Pagamento;
+-- OS PREÇOS SÃO: 50 para ir na casa, 30 o cabelo + 30 a barba
+create table Labor(
+  id_labor int auto_increment primary key,
+  dia datetime not null,
+  descricao TEXT not null
 );
 create table Pagamento(
   id_pag int auto_increment primary key,
   parcelas int not null,
   valor_total decimal(5,2) not null,
-  tipo ENUM('Dinheiro', 'Crédito à vista', 'Crédito parcelado', 'Pix à vista', 'Pix parcelado', 'Débito à vista', 'Débito parcelado')
+  tipo ENUM('Dinheiro', 'Crédito à vista', 'Crédito parcelado', 'Pix à vista', 'Pix parcelado', 'Débito à vista', 'Débito parcelado'),
+  pag_labor int,
+  foreign key (labor_pag) references Labor(id_labor) ON DELETE SET NULL
 );
-create table Labor(
-  id_labor int auto_increment primary key,
-  data date not null,
-  descricao TEXT not null,
-  labor_pag int,
-  foreign key (labor_pag) references Pagamento(id_pag),
-  labor_cliente int,
-  foreign key (labor_cliente) references Cidadao(id_c),
-  labor_profissional int,
-  foreign key (labor_profissional) references Cidadao(id_c)
+create table Cidadao(
+  id_c int auto_increment primary key,
+  nome varchar(100) not null,
+  cpf char(11) not null,
+  email varchar(67),
+  tipo ENUM('Cliente', 'Profissional') NOT NULL,
+  c_labor int,
+  foreign key (c_labor) references Labor(id_labor) ON DELETE SET NULL
 );
+create table Endereco(
+  id_e int auto_increment primary key,
+  logradouro VARCHAR(100) NOT NULL,
+  complemento VARCHAR(100),
+  numero VARCHAR(5) NOT NULL,
+  estado ENUM('AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MS', 'MT', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO') NOT NULL,
+  cidade VARCHAR(100) NOT NULL,
+  cep CHAR(8) NOT NULL,
+  bairro VARCHAR(100) NOT NULL,
+  e_c int,
+  foreign key (e_c) references Cidadao(id_c) ON DELETE SET NULL
+);
+create table Telefone(
+  id_tel int auto_increment primary key,
+  tipo ENUM('Fixo', 'Móvel', 'VoIP') NOT NULL,
+  num varchar(20) NOT NULL,
+  tel_c int,
+  foreign key (tel_c) references Cidadao(id_c) ON DELETE SET NULL
+);
+INSERT INTO Labor (dia, descricao)
+VALUES ('2025-11-20 14:30:00', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 110 reais'), -- placeholder cliente e funcionario
+('2025-11-21', ''), -- placeholder
+('2025-11-22', ''), -- placeholder
+('2025-11-22', ''), -- placeholder
+('2025-11-22', ''), -- placeholder
+('2025-11-20', ''), -- placeholder
+('2025-11-21', ''), -- placeholder
+('2025-11-23', ''), -- placeholder
+('2025-11-23', ''), -- placeholder
+('2025-11-19', ''); -- placeholder
+INSERT INTO Telefone (tipo, num, tel_c)
+VALUES ('Fixo', '(11) 3211-0536'),  -- placeholder
+('Fixo', '(19) 9086-5543'), -- placeholder
+('VoIP', '+55 (21) 8760-0444'), -- placeholder
+('Móvel', '(19) 97110-2179'), -- higor
+('Móvel', '(19) 98221-0586'), -- mãe do higor
+('Móvel', '(19) 97167-1503'), -- pai d higor
+('Móvel', '(19) 92002-0091'), -- eduardo
+('Móvel', '(19) 98449-0540'), -- jão
+('Móvel', '(19) 9-'), -- placeholder
+('Móvel', '(19) 99283-4776'); -- dcm
+INSERT INTO Endereco ()
+VALUES ('', ''),
+('', ''),
+('', ''),
+('', ''),
+('', ''),
+('', ''),
+('', ''),
+('', ''),
+('', '');
