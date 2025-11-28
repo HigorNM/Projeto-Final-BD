@@ -3,28 +3,12 @@ drop table Cidadao;
 drop table Endereco;
 drop table Telefone;
 drop table Pagamento;
--- OS PREÇOS SÃO: 50 para ir na casa, 30 o cabelo + 30 a barba
-create table Labor(
-  id_labor int auto_increment primary key,
-  dia datetime not null,
-  descricao TEXT not null
-);
-create table Pagamento(
-  id_pag int auto_increment primary key,
-  parcelas int not null,
-  valor_total decimal(5,2) not null,
-  tipo ENUM('Dinheiro', 'Crédito à vista', 'Crédito parcelado', 'Pix à vista', 'Pix parcelado', 'Débito à vista', 'Débito parcelado'),
-  pag_labor int,
-  foreign key (labor_pag) references Labor(id_labor) ON DELETE SET NULL
-);
-create table Cidadao(
-  id_c int auto_increment primary key,
-  nome varchar(100) not null,
-  cpf char(11) not null,
-  email varchar(67),
-  tipo ENUM('Cliente', 'Profissional') NOT NULL,
-  c_labor int,
-  foreign key (c_labor) references Labor(id_labor) ON DELETE SET NULL
+-- OS PREÇOS SÃO: 50 para ir na casa, 30 o cabelo + 10 a barba
+-- Telefone no caso de duas ou mais pessoas usarem o mesmo celular ou numero VoIP
+create table Telefone2(
+  id_tel2 int auto_increment primary key,
+  tipo ENUM('Móvel', 'VoIP') NOT NULL,
+  num varchar(20) NOT NULL
 );
 create table Endereco(
   id_e int auto_increment primary key,
@@ -35,45 +19,111 @@ create table Endereco(
   cidade VARCHAR(100) NOT NULL,
   cep CHAR(8) NOT NULL,
   bairro VARCHAR(100) NOT NULL,
-  e_c int,
-  foreign key (e_c) references Cidadao(id_c) ON DELETE SET NULL
 );
+-- Tabela para o caso de um ou mais telefones fixos em uma casa
+create table TelefoneF(
+  id_telf int auto_increment primary key,
+  num varchar(20) NOT NULL,
+  telf_e int,
+  foreign key (telf_e) references Endereco(id_e) ON DELETE SET NULL
+);
+create table Cidadao(
+  id_c int auto_increment primary key,
+  nome varchar(100) not null,
+  cpf char(11) not null,
+  email varchar(67) not null,
+  tipo ENUM('Cliente', 'Profissional') NOT NULL,
+  c_e int,
+  foreign key (c_e) references Endereco(id_e) ON DELETE CASCADE NOT NULL, -- chave para a primeira casa da pessoa
+  c_tel2 int,
+  foreign key (c_tel2) references Telefone2(id_tel2) ON DELETE SET NULL -- chave para caso a pessoa divida o telefone
+);
+-- Tabela para o caso de uma pessoa com um ou vários celulares\numeros VoIPs
 create table Telefone(
   id_tel int auto_increment primary key,
-  tipo ENUM('Fixo', 'Móvel', 'VoIP') NOT NULL,
+  tipo ENUM('Móvel', 'VoIP') NOT NULL,
   num varchar(20) NOT NULL,
   tel_c int,
   foreign key (tel_c) references Cidadao(id_c) ON DELETE SET NULL
 );
+create table Labor(
+  id_labor int auto_increment primary key,
+  dia datetime not null,
+  descricao TEXT not null,
+  labor_cliente int,
+  foreign key (labor_cliente) references Cidadao(id_c) ON DELETE CASCADE,
+  labor_profissional int,
+  foreign key (labor_profissional) references Cidadao(id_c) ON DELETE CASCADE
+);
+create table Pagamento(
+  id_pag int auto_increment primary key,
+  parcelas int not null,
+  valor_total decimal(5,2) not null,
+  tipo ENUM('Dinheiro', 'Crédito à vista', 'Crédito parcelado', 'Pix à vista', 'Pix parcelado', 'Débito à vista', 'Débito parcelado'),
+  pag_labor int,
+  foreign key (pag_labor) references Labor(id_labor) ON DELETE CASCADE
+);
+
+     COLOCAR POR ALTER TABLE:
+
+  e_c int,
+  foreign key (e_c) references Cidadao(id_c) ON DELETE SET NULL -- chave para caso seja a segunda (terceira, quarta...) casa da pessoa
+
+
+Insert into Telefone2(tipo, num)
+Values ('Móvel', '(19) 98449-0540');
+
+INSERT INTO Endereco (logradouro, complemento, numero, estado, cidade, cep, bairro)
+VALUES ('Rua Argentina', '', '599', 'SP', 'Santa Barbara do Oeste', '13450181', 'Jardim Belo Horizonte'), -- higor e pai
+('', '', '', '', '', '', ''), -- mae do higor
+('', '', '', '', '', '', ''), -- leonardo
+('Rua das Tulipas', '', '703', 'SP', 'Santa Barbara do Oeste', '13450540', 'Dulce'), -- dudu
+('', '', '', '', '', '', ''), -- jão e dcm
+('Rua Romario Franchi', '', '227', 'SP', 'Santa Barbara do Oeste', '13458650', 'Linópolis'), -- marco aurelio
+('', '', '', '', '', ''), -- jota pê
+('Avenida Antônio Moraes de Barros', '', '470', 'SP', 'Santa Barbara do Oeste', '13456674', 'Vista Alegre'), --mateus
+('', '', '', '', '', '', ''); -- jota pê 2
+
+
+Insert into TelefoneF(num, telf_e)
+Values ('(19) 3886-5543', '1'),
+('(11) 3211-0536', '3');
+
+
+
+Insert into Cidadao (nome, cpf, email, tipo, c_e)
+Values ('Higor Nielsen Maciel', '25183931887', 'naiguncio@gmail.com', 'Cliente', '1'),
+('Vanderlei Bento Maciel', '07023679820', 'vbmaciel007@gmail.com', 'Cliente', '1'),
+('Katia Regina Nielsen', '31141250853', 'knmaciel@gmail.com', 'Cliente', '2'),
+('Eduardo Pires Batagliotti', '82408447828', 'eduardo.pires@gmail.com', 'Profissional', '4'),
+('João Henrique Allegre', '32699907820', 'joao.henrique@gmail.com', 'Cliente', '5'),
+('Marco Aurélio Araujo Claus', '81884145817', 'marco@lamentavel.com', 'Profissional', '6'), -- eu juro que o email é real
+('Davi Caldeira Marinho', '18410339870', 'dcm78967@outlook.com', 'Cliente', '5'),
+('Leonardo Augusto Ferreira', '66287640871', 'leonardo.augusto@yahoo.com', 'Cliente', '3'),
+('Mateus Gomes da Silva', '85985219810', 'mateus.reservinha476@gmail.com', 'Cliente', '8'),
+('João Paulo Belmonte', '36971027884', 'joao.paulo.belmonte@hotmail.com', 'Profissional', '7');
+
+
+
+Insert into Telefone(tipo, num)
+VALUES ('VoIP', '+55 (21) 8760-0444', '9'), -- Mateus
+('Móvel', '(19) 97110-2179', '1'), -- higor
+('Móvel', '(19) 98221-0586', '3'), -- mãe do higor
+('Móvel', '(19) 97167-1503', '2'), -- pai do higor
+('Móvel', '(19) 92002-0091', '4'), -- eduardo
+('Móvel', '(19) 98746-4984', '6'); -- marco aurélio
+
+
+ -- falta pagamento e arrumar a segunda casa do jota e o labor
+
 INSERT INTO Labor (dia, descricao)
-VALUES ('2025-11-20 14:30:00', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 110 reais'), -- placeholder cliente e funcionario
-('2025-11-21', ''), -- placeholder
-('2025-11-22', ''), -- placeholder
-('2025-11-22', ''), -- placeholder
-('2025-11-22', ''), -- placeholder
-('2025-11-20', ''), -- placeholder
-('2025-11-21', ''), -- placeholder
-('2025-11-23', ''), -- placeholder
-('2025-11-23', ''), -- placeholder
-('2025-11-19', ''); -- placeholder
-INSERT INTO Telefone (tipo, num, tel_c)
-VALUES ('Fixo', '(11) 3211-0536'),  -- placeholder
-('Fixo', '(19) 9086-5543'), -- placeholder
-('VoIP', '+55 (21) 8760-0444'), -- placeholder
-('Móvel', '(19) 97110-2179'), -- higor
-('Móvel', '(19) 98221-0586'), -- mãe do higor
-('Móvel', '(19) 97167-1503'), -- pai d higor
-('Móvel', '(19) 92002-0091'), -- eduardo
-('Móvel', '(19) 98449-0540'), -- jão
-('Móvel', '(19) 9-'), -- placeholder
-('Móvel', '(19) 99283-4776'); -- dcm
-INSERT INTO Endereco ()
-VALUES ('', ''),
-('', ''),
-('', ''),
-('', ''),
-('', ''),
-('', ''),
-('', ''),
-('', ''),
-('', '');
+VALUES ('2025-11-20 14:30:00', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 90 reais'), -- placeholder cliente e funcionario
+('2025-11-21', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 90 reais'), -- placeholder
+('2025-11-22', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 90 reais'), -- placeholder
+('2025-11-22', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 90 reais'), -- placeholder
+('2025-11-22', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 90 reais'), -- placeholder
+('2025-11-20', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 90 reais'), -- placeholder
+('2025-11-21', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 90 reais'), -- placeholder
+('2025-11-23', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 90 reais'), -- placeholder
+('2025-11-23', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 90 reais'), -- placeholder
+('2025-11-19', 'Sou o placeholder fui na casa do placeholder para cortar o cabelo e fazer a barba dele, isso em uma hora e meia e ficou 90 reais'); -- placeholder
